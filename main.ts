@@ -14,6 +14,14 @@ import { DossierError, type DossierCaps } from './vendor/makefun-game.ts';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Preflight: fail with a clear message instead of a bare ENOENT from cpSync
+// if the game entrypoint is missing (e.g. a bad checkout or a moved folder).
+if (!existsSync(join(here, 'game', 'index.html'))) {
+  console.error('main.ts: game/index.html not found beside main.ts — nothing to copy.');
+  process.exitCode = 1;
+  process.exit();
+}
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });

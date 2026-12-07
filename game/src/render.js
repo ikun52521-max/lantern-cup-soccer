@@ -1,6 +1,6 @@
 // render.js — draws everything on the canvas: crowd, players, the ball, the
 // scoreboard and clock, and the title / goal / pause / full-time overlays.
-import { CANVAS_W, CANVAS_H, PITCH, PLAYER_RADIUS, BALL_RADIUS, TEAMS, MATCH_SECONDS, CLOCK_MINUTES } from './config.js';
+import { CANVAS_W, CANVAS_H, PITCH, PLAYER_RADIUS, BALL_RADIUS, TEAMS, MATCH_SECONDS, CLOCK_MINUTES, STAMINA } from './config.js';
 import { drawPitch } from './pitch.js';
 
 // The crowd: fixed seats around the pitch, each a dot that jumps when excited.
@@ -38,7 +38,10 @@ function drawPlayer(ctx, p, controlled, time) {
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(p.x, p.y, PLAYER_RADIUS + 7, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = p.stamina > 40 ? '#7CFC00' : '#ffcf3f';
+    // Stamina arc: green while fresh, amber when tired, red once sprinting
+    // is refused below STAMINA.lowAt — the old two-colour version never
+    // showed red, so the refusal point was invisible.
+    ctx.strokeStyle = p.stamina > 40 ? '#7CFC00' : p.stamina >= STAMINA.lowAt ? '#ffcf3f' : '#ff5347';
     ctx.lineWidth = 3.5;
     ctx.beginPath();
     ctx.arc(p.x, p.y, PLAYER_RADIUS + 11, -Math.PI / 2, -Math.PI / 2 + (p.stamina / 100) * Math.PI * 2);
@@ -127,12 +130,19 @@ export function drawScoreboard(ctx, state) {
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 30px sans-serif';
   ctx.fillText(`${state.score.home}  -  ${state.score.away}`, x + w / 2, y + h / 2 + 1);
+  // Clock + half on a dark chip: they used to sit bare over the crowd dots
+  // and the half label straddled the pitch's top touchline.
+  ctx.fillStyle = 'rgba(8,20,12,0.88)';
+  roundRect(ctx, x + w / 2 - 72, y + h + 6, 144, 44, 8); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 1;
+  roundRect(ctx, x + w / 2 - 72, y + h + 6, 144, 44, 8); ctx.stroke();
   ctx.font = 'bold 20px sans-serif';
   ctx.fillStyle = '#ffd166';
   ctx.fillText(formatClock(state.elapsed), x + w / 2, y + h + 22);
   ctx.font = '14px sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  ctx.fillText(state.half === 1 ? '1ST HALF' : '2ND HALF', x + w / 2, y + h + 42);
+  ctx.fillText(state.half === 1 ? '1ST HALF' : '2ND HALF', x + w / 2, y + h + 41);
   // Competition tag, top-left; controls hint, top-right.
   ctx.textAlign = 'left';
   ctx.font = 'bold 15px sans-serif';

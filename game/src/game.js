@@ -85,6 +85,20 @@ function startMatch() {
 
 function restartMatch() { startMatch(); }
 
+function goalKick(defendingTeam) {
+  // A shot over the bar is out: the defending keeper takes a goal kick and
+  // play carries straight on, instead of the ball bouncing back into play.
+  for (const p of [...state.home, ...state.away]) p.hasBall = false;
+  const side = defendingTeam === 'home' ? state.home : state.away;
+  const gk = side.find((p) => p.role === 'gk');
+  state.ball.owner = gk;
+  state.ball.lastTouch = defendingTeam;
+  gk.hasBall = true;
+  carryBall(state.ball, gk);
+  state.controlled = defendingTeam === 'home' ? gk : nearestHomeOutfield();
+  playWhistle(1);
+}
+
 function onGoal(team) {
   state.score[team]++;
   state.lastGoalTeam = team;
@@ -153,6 +167,7 @@ function stepPlay(dt) {
   const result = stepBall(state.ball, dt);
   if (result === 'homeGoal') onGoal('away'); // ball crossed home's line: away scores
   else if (result === 'awayGoal') onGoal('home');
+  else if (result === 'overBar') goalKick(state.ball.x < PITCH.x + PITCH.w / 2 ? 'home' : 'away');
   else if (result === 'post') playPost();
   // Possession ticks, for the full-time stats.
   if (state.ball.owner) state.possessionTicks[state.ball.owner.team]++;

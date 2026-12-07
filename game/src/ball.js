@@ -35,7 +35,7 @@ export function kickBall(ball, tx, ty, speed, lift = 0) {
 }
 
 // Roll the ball, apply lift gravity, and bounce it off the pitch edges.
-// Returns 'homeGoal' | 'awayGoal' | 'post' | null.
+// Returns 'homeGoal' | 'awayGoal' | 'overBar' | 'post' | null.
 export function stepBall(ball, dt) {
   if (ball.owner) return null;
   const friction = Math.pow(BALL.friction, dt);
@@ -63,6 +63,11 @@ export function stepBall(ball, dt) {
   // Goal mouths: a low ball crossing the line is a goal.
   if (ball.x < PITCH.x - 6 && inMouth && ball.z < CROSSBAR_Z) return 'homeGoal';
   if (ball.x > PITCH.x + PITCH.w + 6 && inMouth && ball.z < CROSSBAR_Z) return 'awayGoal';
+  // Over the bar: a ball that crosses the line above the crossbar is out for
+  // a goal kick — without this it fell through to the line clamp below and
+  // bounced back into play, so a shot over the bar came back in.
+  if (inMouth && ball.z >= CROSSBAR_Z &&
+      (ball.x < PITCH.x - 6 || ball.x > PITCH.x + PITCH.w + 6)) return 'overBar';
   // Crossbar: a ball at bar height in the mouth clangs off the frame.
   if (inMouth && ball.z >= CROSSBAR_Z - 8 && ball.z < CROSSBAR_Z + 22 &&
       (ball.x < PITCH.x + 14 || ball.x > PITCH.x + PITCH.w - 14)) {
